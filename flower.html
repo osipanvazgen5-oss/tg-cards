@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Открытка</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #07070b;
+      color: #e5e7eb;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .loader {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <div class="loader">Загружаю открытку…</div>
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbxaJZehThS2dAo0z0nSJuLFgrBOeQ80XBy6jg39b3BP9wUgi1YYuXwVOv_s8o_8_q8/exec';
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    function getCardId() {
+      const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+      if (sp) return sp;
+      const q = new URLSearchParams(location.search);
+      return q.get('startapp') || q.get('id') || 'flower';
+    }
+
+    async function boot() {
+      const id = getCardId();
+      let card = {
+        id,
+        title: 'Для тебя',
+        text: 'У меня для тебя кое-что есть ✨',
+        phrase: 'для тебя ',
+        file: 'flower.html',
+        color: '#ff4fa3'
+      };
+
+      try {
+        const res = await fetch(`${GAS_URL}?id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.id) card = { ...card, ...data };
+        }
+      } catch (_) {}
+
+      const file = (card.file || 'flower.html').replace(/^\/+/, '');
+      const target = new URL(file, location.href);
+      target.searchParams.set('id', card.id);
+      target.searchParams.set('title', card.title);
+      target.searchParams.set('text', card.text);
+      target.searchParams.set('phrase', card.phrase);
+      target.searchParams.set('color', card.color);
+      location.replace(target.toString());
+    }
+
+    boot();
+  </script>
+</body>
+</html>
